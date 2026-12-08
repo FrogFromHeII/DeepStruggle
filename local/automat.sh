@@ -39,7 +39,7 @@ idle_ms() { xprintidle 2>/dev/null || echo 0; }
 
 unit_state() { systemctl --user is-active "$UNIT" 2>/dev/null || true; }
 
-manual_training() { pgrep -u "$(id -u)" -f "tools/train.py" >/dev/null; }
+manual_training() { pgrep -u "$(id -u)" -f "train_safe.py|tools/train.py" >/dev/null; }
 
 watch_loop() {
   mkdir -p "$(dirname "$LOCK")"

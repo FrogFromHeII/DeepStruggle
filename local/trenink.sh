@@ -17,7 +17,7 @@ set -euo pipefail
 DS_DIR=${DS_DIR:-$HOME/DeepStruggle}
 RUN_NAME=${RUN_NAME:-E9-A8-R169-S2}
 TOTAL_STEPS=${TOTAL_STEPS:-4000000000}
-SNAPSHOT_STEPS=${SNAPSHOT_STEPS:-2000000}
+SNAPSHOT_STEPS=${SNAPSHOT_STEPS:-250000}
 NUM_ENVS=${NUM_ENVS:-256}
 NPROC=$(nproc)
 THREADS=${THREADS:-$(( NPROC > 1 ? NPROC - 1 : 1 ))}
@@ -81,6 +81,13 @@ get_code() {
   if [ ! -d "$DS_DIR/.git" ]; then
     say "Stahuji kód do $DS_DIR"
     git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "$DS_DIR"
+  else
+    git -C "$DS_DIR" pull -q --ff-only 2>/dev/null || echo "(aktualizace kódu se nepovedla, pokračuji se stávajícím)"
+  fi
+  # Keep ~/trenink.sh itself up to date, then run the new copy.
+  if [ "${DS_UPDATED:-0}" != 1 ] && [ -f "$DS_DIR/local/trenink.sh" ] && ! cmp -s "$0" "$DS_DIR/local/trenink.sh"; then
+    cp "$DS_DIR/local/trenink.sh" "$HOME/trenink.sh"
+    DS_UPDATED=1 exec bash "$HOME/trenink.sh" "$@"
   fi
 }
 
@@ -122,12 +129,18 @@ EOF
 export_bot() {
   local dir; dir=$(run_dir)
   [ -n "$dir" ] || { say "Zatím není co exportovat."; return 0; }
-  local snap; snap=$(ls -t "$dir"/snapshot_*.pt 2>/dev/null | head -1 || true)
-  [ -n "$snap" ] || { say "Zatím není uložený žádný bot (první se uloží po 2 milionech kroků)."; return 0; }
-  say "Exportuji bota $(basename "$snap") na plochu"
   cd "$DS_DIR"
-  python tools/export_onnx.py --checkpoint "$snap" --out "$DESKTOP/bot_latest.onnx" 2>&1 | tail -1
-  echo "Hotovo: $DESKTOP/bot_latest.onnx -- přetáhni ho na https://mihaild.github.io/DeepStruggle/"
+  local snap
+  for snap in $(ls -t "$dir"/snapshot_*steps.pt "$dir"/snapshot_final.pt 2>/dev/null); do
+    say "Exportuji bota $(basename "$snap") na plochu"
+    if python tools/export_onnx.py --checkpoint "$snap" --out "$DESKTOP/bot_latest.onnx" > /tmp/ds_export.log 2>&1; then
+      tail -1 /tmp/ds_export.log
+      echo "Hotovo: $DESKTOP/bot_latest.onnx -- přetáhni ho na https://mihaild.github.io/DeepStruggle/"
+      return 0
+    fi
+    echo "(tenhle soubor nejde načíst, zkouším starší)"
+  done
+  say "Zatím není uložený žádný natrénovaný bot (první se uloží po $SNAPSHOT_STEPS krocích, asi 5-10 minut)."
 }
 
 train() {
@@ -144,8 +157,9 @@ train() {
   fi
   say "Trénuji na $THREADS vláknech. Zastavíš to klávesami Ctrl+C, bot se pak uloží na plochu."
   # A8 (research/run_codes.json) with R169's recipe: pure self-play, terminal win/loss reward, the
-  # pre-deal and afterstate critics. CPU-sized batches; snapshots often so little is lost on Ctrl+C.
-  OMP_NUM_THREADS=$THREADS nice -n 10 python tools/train.py \
+  # pre-deal and afterstate critics. CPU-sized batches, frequent snapshots, and local/train_safe.py
+  # saves the live state on Ctrl+C.
+  OMP_NUM_THREADS=$THREADS nice -n 10 python local/train_safe.py \
     --arch ladder --ladder-input-mode grouped --ladder-aggregation flatten \
     --ladder-entity-dim 16 --ladder-entity-proj-dim 256 --per-entity-heads 64 \
     --ladder-head-entities country --ladder-head-context --ladder-head-static \
@@ -156,8 +170,8 @@ train() {
     --clip-eps 0.1 --zero-avoid-coef 0.01 --block-lambda off --mup \
     --device cpu --compile-update off \
     --num-envs "$NUM_ENVS" --buffer-size 128 --batch-size 8192 \
-    --snapshot-every-steps "$SNAPSHOT_STEPS" --resume-every-steps $(( SNAPSHOT_STEPS * 5 )) \
-    --eval-opponents heuristic random --eval-games-per-side 10 --no-tensorboard \
+    --snapshot-every-steps "$SNAPSHOT_STEPS" --resume-every-steps 20000000 \
+    --eval-opponents heuristic random --eval-games-per-side 4 --eval-max-snapshot-opponents 1 --no-tensorboard \
     --run-name "$RUN_NAME" --seed 2 \
     --description "Local CPU run: A8 + R169 recipe, pure self-play, CPU-sized batches" \
     --train-steps "$TOTAL_STEPS" "${resume[@]}" || true
@@ -169,7 +183,7 @@ if [ "${1:-}" = export ]; then
   export_bot; exit 0
 fi
 [ "${SKIP_INSTALL:-0}" = 1 ] || install_system
-get_code
+get_code "$@"
 install_python
 build_engine
 trap 'echo; echo ">>> Zastavuji trénink..."' INT
