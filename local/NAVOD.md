@@ -1,0 +1,62 @@
+# Trénink vlastního bota na tvém notebooku (Linux Mint)
+
+Všechno běží jen na tvém počítači, zdarma. Trénuje se na procesoru, takže je to pomalé: první
+použitelný bot (porazí náhodného hráče) bude za pár minut, rozumně hrající za několik dní a silný
+spíš za měsíce. Trénink můžeš kdykoli zastavit a později na něj navázat.
+
+## Poprvé
+
+1. Otevři **Terminál** (menu → Terminál, nebo `Ctrl+Alt+T`).
+2. Vlož tenhle řádek (v terminálu se vkládá `Ctrl+Shift+V`) a stiskni Enter:
+
+   ```
+   curl -sL https://raw.githubusercontent.com/FrogFromHeII/DeepStruggle/kaggle-training/local/trenink.sh -o ~/trenink.sh && bash ~/trenink.sh
+   ```
+
+3. Skript se zeptá na **heslo k počítači** (to, kterým se přihlašuješ). Při psaní se nezobrazuje,
+   to je v pořádku. Potřebuje ho jen k instalaci překladače.
+4. Pak si stáhne a nainstaluje, co potřebuje (asi 1-2 GB), a sestaví herní engine. Poprvé to trvá
+   zhruba 15-30 minut. Potom začne trénink a v terminálu poběží řádky jako:
+
+   ```
+   [2,048,000/4,000,000,000 steps ...] It 250 | Steps: 2,048,000 (1,500 st/s) | ...
+   ```
+
+   `st/s` je počet kroků tréninku za sekundu.
+
+## Zastavení
+
+V okně terminálu stiskni **Ctrl+C**. Skript trénink zastaví a uloží aktuálního bota na plochu jako
+**`bot_latest.onnx`**. Pak můžeš terminál zavřít nebo vypnout počítač.
+
+## Pokračování
+
+Otevři terminál a napiš:
+
+```
+bash ~/trenink.sh
+```
+
+Trénink naváže tam, kde skončil (nanejvýš ztratí posledních pár minut).
+
+## Hraní proti botovi
+
+1. Otevři [mihaild.github.io/DeepStruggle](https://mihaild.github.io/DeepStruggle/).
+2. Přetáhni na stránku soubor `bot_latest.onnx` z plochy.
+3. Zvol, za koho hraješ (US nebo SSSR), a hraj.
+
+Novějšího bota dostaneš kdykoli: zastav trénink (Ctrl+C), nebo v jiném terminálu spusť
+`bash ~/trenink.sh export`, které uloží bota na plochu bez zastavení tréninku.
+
+## Dobré vědět
+
+- Trénink vytíží procesor, notebook se zahřeje a větráček bude slyšet. Běží s nižší prioritou, takže
+  prohlížeč a běžná práce by měly jít dál. Notebook nech zapojený v zásuvce.
+- Pokud chceš počítač méně vytížit, spusť trénink třeba s polovinou vláken:
+  `THREADS=4 bash ~/trenink.sh`
+- Vše je ve složce `~/DeepStruggle`. Uložený trénink je v `~/DeepStruggle/data/checkpoints`.
+  Tu složku nemaž, jinak začne trénink od nuly.
+
+## Když něco selže
+
+Zkopíruj posledních asi 30 řádků z terminálu a pošli mi je.
