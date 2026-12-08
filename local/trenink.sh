@@ -11,6 +11,7 @@
 #   RUN_NAME      run name (default E9-A8-R169-S2)
 #   THREADS       CPU threads for training (default: all but one)
 #   TOTAL_STEPS   the run's whole budget in env steps (default 4,000,000,000)
+#   SKIP_INSTALL  1: never install system packages (no password prompt; used by automat.sh)
 set -euo pipefail
 
 DS_DIR=${DS_DIR:-$HOME/DeepStruggle}
@@ -167,7 +168,7 @@ if [ "${1:-}" = export ]; then
   cd "$DS_DIR"; export PATH="$DS_DIR/.venv/bin:$PATH" PYTHONPATH=.:build/release
   export_bot; exit 0
 fi
-install_system
+[ "${SKIP_INSTALL:-0}" = 1 ] || install_system
 get_code
 install_python
 build_engine

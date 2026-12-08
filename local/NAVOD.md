@@ -39,6 +39,29 @@ bash ~/trenink.sh
 
 Trénink naváže tam, kde skončil (nanejvýš ztratí posledních pár minut).
 
+## Automaticky, když nejsi u počítače
+
+Trénink se může spouštět sám: když 5 minut nesáhneš na myš ani klávesnici (a notebook je na
+nabíječce), začne trénovat. Jakmile se vrátíš a pohneš myší, trénink se zastaví, uloží a na plochu
+dá nejnovějšího bota. Při trénování i zastavení se ukáže krátké upozornění.
+
+**Zapnutí** (jednou, předtím musí aspoň jednou proběhnout ruční `bash ~/trenink.sh`). Zastav ruční
+trénink (Ctrl+C) a do terminálu vlož:
+
+```
+curl -sL https://raw.githubusercontent.com/FrogFromHeII/DeepStruggle/kaggle-training/local/automat.sh -o ~/automat.sh && bash ~/automat.sh zapnout
+```
+
+Zeptá se na heslo (doinstaluje malý nástroj `xprintidle`). Od té chvíle hlídač běží a spustí se sám
+i po každém přihlášení.
+
+**Jak to běží:** `bash ~/automat.sh stav`
+
+**Vypnutí:** `bash ~/automat.sh vypnout` (běžící trénink se uloží)
+
+Jinou dobu nečinnosti nastavíš při zapnutí, třeba 15 minut: `IDLE_MIN=15 bash ~/automat.sh zapnout`.
+Záznam tréninku je v `~/DeepStruggle/trenink.log`.
+
 ## Hraní proti botovi
 
 1. Otevři [mihaild.github.io/DeepStruggle](https://mihaild.github.io/DeepStruggle/).
